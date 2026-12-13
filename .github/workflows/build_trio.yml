@@ -16,7 +16,7 @@ env:
 jobs:
   # use a single runner for these sequential steps
   check_status:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     name: Check status to decide whether to build
     permissions:
       contents: write
@@ -199,7 +199,7 @@ jobs:
     steps:
       - name: Select Xcode version
         run: |
-            sudo xcode-select --switch /Applications/Xcode_26.2.app/Contents/Developer
+            sudo xcode-select --switch /Applications/Xcode_26.5.app/Contents/Developer
             xcode-select -p
             xcodebuild -version
       
