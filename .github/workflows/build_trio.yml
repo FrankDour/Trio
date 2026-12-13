@@ -154,7 +154,7 @@ jobs:
   cancel_when_no_build:
     needs: check_status
     name: Cancel run when there is nothing to build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     permissions:
       actions: write
     if: |
@@ -176,39 +176,37 @@ jobs:
   # creates new certs if the repository variable ENABLE_NUKE_CERTS == 'true'
   # only run if a build is planned
   check_certs:
-    needs: [check_status]
-    name: Check certificates
-    uses: ./.github/workflows/create_certs.yml
-    secrets: inherit
-    if: |
-      github.event_name == 'workflow_dispatch' ||
-         (vars.SCHEDULED_BUILD != 'false' && needs.check_status.outputs.IS_SECOND_IN_MONTH == 'true') ||
-         (vars.SCHEDULED_SYNC != 'false' && needs.check_status.outputs.NEW_COMMITS == 'true' )
+      needs: [check_status]
+      name: Check certificates
+      uses: ./.github/workflows/create_certs.yml
+      secrets: inherit
+      if: |
+        github.event_name == 'workflow_dispatch' ||
+          (vars.SCHEDULED_BUILD != 'false' && needs.check_status.outputs.IS_SECOND_IN_MONTH == 'true') ||
+          (vars.SCHEDULED_SYNC != 'false' && needs.check_status.outputs.NEW_COMMITS == 'true' )
 
   # Builds Trio
   build:
     name: Build
     needs: [check_certs, check_status]
-    runs-on: macos-26
+    runs-on: xcode-27
     permissions:
       contents: write
-    if: |
+    if:
+      | # builds with manual start; if scheduled: once a month or when new commits are found
       github.event_name == 'workflow_dispatch' ||
-      (vars.SCHEDULED_BUILD != 'false' && needs.check_status.outputs.IS_SECOND_IN_MONTH == 'true') ||
-      (vars.SCHEDULED_SYNC != 'false' && needs.check_status.outputs.NEW_COMMITS == 'true' )
+        (vars.SCHEDULED_BUILD != 'false' && needs.check_status.outputs.IS_SECOND_IN_MONTH == 'true') ||
+        (vars.SCHEDULED_SYNC != 'false' && needs.check_status.outputs.NEW_COMMITS == 'true' )
     steps:
       - name: Select Xcode version
-        run: |
-            sudo xcode-select --switch /Applications/Xcode_26.5.app/Contents/Developer
-            xcode-select -p
-            xcodebuild -version
+        run: "sudo xcode-select --switch /Applications/Xcode_27.0.app/Contents/Developer"
       
       - name: Checkout Repo for building
         uses: actions/checkout@v5
         with:
-            token: ${{ secrets.GH_PAT }}
-            submodules: recursive
-            ref: ${{ env.TARGET_BRANCH }}
+          token: ${{ secrets.GH_PAT }}
+          submodules: recursive
+          ref: ${{ env.TARGET_BRANCH }}
 
       # Customize Trio: Use patches or download and apply patches from GitHub
       - name: Customize Trio
